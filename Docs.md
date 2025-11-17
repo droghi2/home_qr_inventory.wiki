@@ -436,3 +436,128 @@ This allows clients on the local network to download and install the mkcert root
 
 - They are used exclusively by `uvicorn` for TLS termination.
 - They are expected to live alongside the application on the host filesystem.
+
+## 6. Web Interface Overview
+
+### 6.1 `/` — Home Map and Search
+
+Lists top-level nodes (cabinets/wardrobes) with:
+
+- Counts of shelves and drawers  
+- Counts of containers  
+
+**Global search:**
+
+- Matches against:
+  - container names/types  
+  - node names  
+  - item names  
+  - item notes  
+- Shows containers with matching items listed underneath
+
+---
+
+### 6.2 `/node/{node_id}`
+
+Displays a single node (`Cabinet`, `Wardrobe`, `Shelf`, `Drawer`).
+
+Shows:
+
+- Parent node (for `Shelf` / `Drawer`)
+- Child nodes
+- Containers directly under this node
+- Item counts per container
+- Aggregate container statistics for child shelves/drawers
+
+---
+
+### 6.3 `/container/{cont_id}`
+
+Displays:
+
+- Container metadata  
+- Parent node (`Shelf` / `Drawer`)  
+- Top-level node (`Cabinet` / `Wardrobe`)  
+- Items contained within (with type and dynamic fields)
+
+**Actions:**
+
+- Add / update / delete items
+- Move container to a different shelf/drawer (respecting allowed types)
+- Move items between containers
+- Refresh QR label image
+
+---
+
+### 6.4 `/types` and `/types/{type_id}`
+
+- List item types and their fields  
+- Create / delete item types  
+- Add, update, delete, and reorder fields for each type  
+
+---
+
+### 6.5 `/install-certificate`
+
+Provides a simple page for users to download the mkcert root CA from `/certs`.
+
+## 7. JSON Endpoints
+
+A set of endpoints is provided for programmatic access:
+
+### `GET /api/containers/{cont_id}`
+
+Returns:
+
+- `id`
+- `parent_id`
+- `type`
+- `name`
+
+---
+
+### `GET /api/item-types`
+
+Returns:
+
+- List of item types
+
+---
+
+### `GET /api/item-types/{type_id}/fields`
+
+Returns:
+
+- List of fields, including:
+  - `label`
+  - `kind`
+  - `options`
+  - `order`
+
+---
+
+### `GET /api/items/{item_id}`
+
+Returns:
+
+- Item metadata, including dynamic field values
+
+These endpoints are intended for future integration or extension and are **not authenticated** in the current implementation.  
+For exposure beyond a trusted local network, an authentication and authorization layer should be added.
+
+---
+
+## 8. Security Considerations
+
+The application is designed for a **trusted home network** environment:
+
+- There is **no authentication or access control** implemented.
+- TLS support is provided for transport security, but:
+  - TLS certs/keys are managed entirely by the server.
+  - the **root key must remain private**.
+
+If exposing the application outside a home network, additional measures are recommended:
+
+- Reverse proxy with authentication (e.g., via Nginx, Caddy, Traefik)
+- Network firewall rules
+- Proper certificate management and key storage
